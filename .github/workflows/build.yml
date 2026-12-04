@@ -12,9 +12,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - run: unzip GlassWallet.zip
-      - run: cd GlassWallet && gradle assembleDebug
+      - name: Build
+        run: |
+          ls -R | head -40
+          ZIP=$(find . -iname "GlassWallet*.zip" -not -path "./.git/*" | head -1)
+          if [ -n "$ZIP" ]; then
+            echo "Using zip: $ZIP"
+            mkdir _src && unzip -o "$ZIP" -d _src
+            DIR=$(dirname "$(find _src -name settings.gradle.kts | head -1)")
+          else
+            DIR=$(dirname "$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)")
+          fi
+          echo "Building in: $DIR"
+          cd "$DIR" && gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: GlassWallet-APK
-          path: GlassWallet/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/outputs/apk/debug/*.apk"
